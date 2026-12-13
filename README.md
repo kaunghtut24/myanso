@@ -143,11 +143,15 @@ npm install          # deps + postinstall (electron-rebuild + apply the patch)
 npm start            # launch the app
 npm run rebuild      # rebuild node-pty against Electron's ABI
 npm run patch-xterm  # re-apply the Myanmar shaping patch (idempotent)
+npm test             # unit tests (node --test test/*.test.js)
+npm run check        # syntax-check all entry points + tests + re-apply patch
 npm run dist         # build a distributable (DMG / NSIS / AppImage)
 ```
 
-There are no tests or linter — verification is manual: type and paste Myanmar
-text in the shell, in vim, and in a TUI like Claude Code, Codex CLI, or agy.
+Unit tests cover the Myanmar width rules, glyph selection, the mode-2026 strip,
+IPC validation, tab drag, and window state (`test/`). Rendering itself is
+verified manually: type and paste Myanmar text in the shell, in vim, and in a
+TUI like Claude Code, Codex CLI, or agy.
 
 ## Install
 
@@ -158,7 +162,7 @@ Grab the latest build from the [Releases](../../releases) page.
 
 ## Development
 
-Requires [Node.js](https://nodejs.org/) 18+.
+Requires [Node.js](https://nodejs.org/) 22.12+ (see `engines` in `package.json`).
 
 ```bash
 git clone https://github.com/saturngod/myanso.git

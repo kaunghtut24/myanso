@@ -81,6 +81,6 @@ test('validates all targets before writing any file', (t) => {
   const broken = targets.find((target) => target.name !== targets[0].name);
   const brokenFile = path.join(dir, broken.name);
   fs.writeFileSync(brokenFile, fs.readFileSync(brokenFile, 'utf8').replace(broken.find, 'changed-minifier-target'));
-  assert.throws(() => applyPatch(dir, () => {}), /Expected v6\.0\.0/);
+  assert.throws(() => applyPatch(dir, () => {}), /target not found — the minified identifiers changed/);
   assert.equal(fs.readFileSync(firstFile, 'utf8'), before);
 });

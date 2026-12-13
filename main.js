@@ -6,6 +6,7 @@ const { pathToFileURL } = require('url');
 const { exec, execSync, execFile } = require('child_process');
 const pty = require('node-pty');
 const { stripSynchronizedOutput } = require('./lib/sync-output');
+const { nodeCommandQuery } = require('./lib/foreground-apps');
 const { loadWindowBounds, fitWindowBounds, saveWindowBounds, trackNormalWindowBounds } = require('./lib/window-state');
 const {
   MAX_INPUT_LENGTH,
@@ -239,10 +240,13 @@ function updatePtyPaused(rec) {
 function resolveNodeCmd(shellPid, cb) {
   // Async on purpose: execSync here would stall the whole main process — every
   // window's IPC, menus, and pty output flushing — for up to the 500ms timeout
-  // each time a node-based CLI starts in any pane.
+  // each time a node-based CLI starts in any pane. The command is platform
+  // aware (ps/pgrep on macOS/Linux, PowerShell/WMI on Windows) — see
+  // lib/foreground-apps.js.
+  const q = nodeCommandQuery(shellPid);
   exec(
-    `ps -o pid=,command= -p $(pgrep -P ${shellPid} node 2>/dev/null | tail -1) 2>/dev/null`,
-    { shell: '/bin/sh', timeout: 500 },
+    q.command,
+    { shell: q.shell, timeout: q.timeout },
     (err, stdout) => {
       const out = err ? '' : stdout.toString().trim();
       if (process.env.MYAN_DEBUG_PROC) console.log('[myan] node cmd:', JSON.stringify(out));

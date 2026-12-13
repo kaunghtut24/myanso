@@ -31,6 +31,25 @@ const file = require('fs');
 
 const base = path.join(__dirname, '..', 'node_modules', '@xterm', 'xterm', 'lib');
 
+// The find/replace strings below are derived from the MINIFIED xterm v6.0.0
+// build; any other version has different minified identifiers. Fail fast with
+// an actionable message instead of a confusing "target not found".
+const EXPECTED_XTERM_VERSION = '6.0.0';
+
+function assertXtermVersion(baseDirectory, log = console.log) {
+  const pkgPath = path.join(baseDirectory, '..', 'package.json');
+  if (!file.existsSync(pkgPath)) return; // fixture dirs in tests have no package.json
+  const version = JSON.parse(file.readFileSync(pkgPath, 'utf8')).version;
+  if (version !== EXPECTED_XTERM_VERSION) {
+    log(`[patch-xterm] @xterm/xterm is v${version}, but this patch is derived from v${EXPECTED_XTERM_VERSION}.`);
+    throw new Error(
+      '[patch-xterm] version mismatch — either pin @xterm/xterm to ' + EXPECTED_XTERM_VERSION +
+      ' in package.json, or re-derive the find/replace strings in patches/patch-xterm-myanmar.js ' +
+      'against the new minified build (see test/patch-xterm.test.js for how the targets are verified).'
+    );
+  }
+}
+
 // NOTE: Myanmar mark *width* is NOT patched here. The shell (main screen) and
 // vim (alt screen) disagree on whether spacing marks are width 0 or 1, so the
 // width is chosen at runtime per active screen in renderer.js. This file only
@@ -104,6 +123,7 @@ const targets = [
 ];
 
 function applyPatch(baseDirectory = base, log = console.log) {
+  assertXtermVersion(baseDirectory, log);
   const files = new Map();
   const statuses = [];
 
@@ -132,7 +152,11 @@ function applyPatch(baseDirectory = base, log = console.log) {
       continue;
     }
     if (!state.staged.includes(t.find)) {
-      throw new Error(`[patch-xterm] ${t.name}: target not found — xterm version changed? Expected v6.0.0`);
+      throw new Error(
+        `[patch-xterm] ${t.name}: target not found — the minified identifiers changed (xterm version bump?). ` +
+        `This patch is derived from @xterm/xterm v${EXPECTED_XTERM_VERSION}; re-derive the find/replace ` +
+        `strings for target "${t.name}" in patches/patch-xterm-myanmar.js.`
+      );
     }
     state.staged = state.staged.replace(t.find, t.replace);
     statuses.push({ name: t.name, status: 'patched ✔' });
