@@ -435,7 +435,13 @@ function spawnPty(id, cols, rows, cwd, ownerWinId) {
   // via pty-exit instead of crashing.
   let p;
   let launchedCwd = cwd || homeDir;
-  const opts = { name: 'xterm-color', cols: cols || 80, rows: rows || 24, env: ptyEnv() };
+  const opts = {
+    name: 'xterm-color', cols: cols || 80, rows: rows || 24, env: ptyEnv(),
+    // On Windows use the bundled ConPTY DLL. The legacy path forks a
+    // console-list agent on pty.kill() that calls AttachConsole on a shell
+    // which may already be gone, printing "AttachConsole failed" on close.
+    ...(os.platform() === 'win32' ? { useConptyDll: true } : {}),
+  };
   // Launch as a login shell so it sources the user's profile (.zprofile/.zshrc,
   // .bash_profile) — that's where Homebrew/nvm add node etc. to PATH. Without -l,
   // a shell spawned from a GUI Electron app misses them ("command not found: node").
